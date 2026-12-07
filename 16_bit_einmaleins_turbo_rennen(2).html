@@ -1,0 +1,2234 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>16-Bit Einmaleins-Turbo-Rennen</title>
+  <style>
+    /* =========================================================================
+       16-BIT RETRO ARCADE STYLING (Komplett offline, keine externen Schriften)
+       ========================================================================= */
+    :root {
+      --bg-dark: #0e1220;
+      --panel-bg: #182036;
+      --panel-border: #3b4c7d;
+      --panel-highlight: #5e78c2;
+      --text-main: #f4f6fc;
+      --text-muted: #9aa8cc;
+      --gold: #ffd43b;
+      --silver: #dee2e6;
+      --bronze: #e88d4f;
+      --green: #38d96b;
+      --red: #ff4d5e;
+      --blue: #3bc9db;
+      --pixel-font: "Courier New", Courier, monospace;
+      --ui-font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: manipulation;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      min-height: 100%;
+      background-color: var(--bg-dark);
+      color: var(--text-main);
+      font-family: var(--ui-font);
+      overflow-x: hidden;
+    }
+
+    canvas {
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+      display: block;
+    }
+
+    .pixel-box {
+      background: var(--panel-bg);
+      border: 4px solid var(--panel-border);
+      box-shadow: inset 0 0 0 2px #0b0e19, 0 6px 0 #080b14;
+      border-radius: 8px;
+    }
+
+    .btn {
+      font-family: var(--pixel-font);
+      font-weight: 900;
+      font-size: 0.94rem;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      padding: 10px 14px;
+      border: 3px solid #ffffff;
+      border-radius: 6px;
+      background: #2f3e6b;
+      color: #ffffff;
+      box-shadow: 0 4px 0 #0a0e1a;
+      cursor: pointer;
+      transition: transform 0.06s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .btn:active {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 #0a0e1a;
+    }
+
+    .btn-small {
+      font-size: 0.76rem;
+      padding: 6px 10px;
+      border-width: 2px;
+    }
+
+    .btn-green {
+      background: #2b8a3e;
+      border-color: #8ce99a;
+    }
+
+    .btn-red {
+      background: #c92a2a;
+      border-color: #ffa8a8;
+    }
+
+    .btn-gold {
+      background: #d98a00;
+      border-color: #fff3bf;
+      color: #111522;
+    }
+
+    .app-shell {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 10px;
+      gap: 10px;
+    }
+
+    .top-bar {
+      width: 100%;
+      max-width: 1180px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 14px;
+      background: #141a2e;
+      border: 3px solid var(--panel-border);
+      border-radius: 8px;
+    }
+
+    .game-logo {
+      font-family: var(--pixel-font);
+      font-weight: 900;
+      font-size: clamp(1rem, 2.4vw, 1.35rem);
+      color: var(--gold);
+      text-shadow: 2px 2px 0 #000;
+    }
+
+    .top-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .screen {
+      display: none;
+      width: 100%;
+      max-width: 1180px;
+      flex: 1;
+    }
+
+    .screen.active {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    /* =========================================================================
+       IN-APP PASSWORT-MODAL FÜR LEHRER-TEST
+       ========================================================================= */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(6, 9, 18, 0.84);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 100;
+    }
+
+    .modal-backdrop.active {
+      display: flex;
+    }
+
+    .modal-box {
+      width: 100%;
+      max-width: 370px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      border-color: var(--gold);
+    }
+
+    .pw-input {
+      width: 100%;
+      padding: 10px 12px;
+      font-family: var(--pixel-font);
+      font-size: 1.1rem;
+      font-weight: 900;
+      background: #0d111e;
+      border: 3px solid var(--blue);
+      border-radius: 6px;
+      color: #ffffff;
+      outline: none;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
+    .pw-input:focus {
+      border-color: var(--gold);
+    }
+
+    .pw-error {
+      color: var(--red);
+      font-family: var(--pixel-font);
+      font-weight: 900;
+      font-size: 0.86rem;
+      min-height: 1.1em;
+    }
+
+    /* =========================================================================
+       SCREEN 1: STARTBILDSCHIRM & GARAGE
+       ========================================================================= */
+    .intro-banner {
+      padding: 12px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 0.93rem;
+      line-height: 1.45;
+    }
+
+    .garage-layout {
+      display: grid;
+      grid-template-columns: 330px 1fr;
+      gap: 12px;
+      align-items: start;
+    }
+
+    @media (max-width: 880px) {
+      .garage-layout {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .preview-panel {
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+
+    #garage-canvas {
+      width: 100%;
+      max-width: 260px;
+      height: 130px;
+      border: 3px solid var(--panel-highlight);
+      border-radius: 6px;
+      background: #111626;
+    }
+
+    .trophy-row {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+
+    .trophy-pill {
+      background: #111626;
+      border: 2px solid var(--panel-border);
+      border-radius: 6px;
+      padding: 6px 4px;
+      text-align: center;
+    }
+
+    .trophy-pill .num {
+      font-family: var(--pixel-font);
+      font-size: 1.2rem;
+      font-weight: 900;
+    }
+
+    .trophy-pill .lbl {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+    }
+
+    .custom-panel {
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .sec-title {
+      font-family: var(--pixel-font);
+      font-size: 0.94rem;
+      font-weight: 900;
+      color: var(--blue);
+      margin: 0 0 8px 0;
+      text-transform: uppercase;
+      border-bottom: 2px solid var(--panel-border);
+      padding-bottom: 4px;
+    }
+
+    .grid-tracks {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(185px, 1fr));
+      gap: 8px;
+      max-height: 245px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+
+    .grid-items {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+      gap: 8px;
+      max-height: 190px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+
+    .card-btn {
+      background: #13192c;
+      border: 3px solid #2e3b63;
+      border-radius: 6px;
+      padding: 8px;
+      color: var(--text-main);
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      transition: border-color 0.1s;
+    }
+
+    .card-btn:hover:not(.locked) {
+      border-color: var(--panel-highlight);
+    }
+
+    .card-btn.selected {
+      border-color: var(--gold);
+      background: #232d4d;
+      box-shadow: inset 0 0 0 2px rgba(255, 212, 59, 0.3);
+    }
+
+    .card-btn.locked {
+      opacity: 0.62;
+      cursor: not-allowed;
+      border-style: dashed;
+    }
+
+    .card-head {
+      font-weight: 800;
+      font-size: 0.84rem;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .card-sub {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+    }
+
+    .swatch {
+      width: 16px;
+      height: 16px;
+      border: 2px solid #fff;
+      border-radius: 3px;
+      flex-shrink: 0;
+    }
+
+    .tag-row {
+      display: inline-block;
+      font-family: var(--pixel-font);
+      font-size: 0.68rem;
+      font-weight: 900;
+      padding: 2px 5px;
+      border-radius: 4px;
+      background: #263254;
+      color: #b8c7eb;
+    }
+
+    .tag-row.mix {
+      background: #462563;
+      color: #f3d9fa;
+      border: 1px solid #cc5de8;
+    }
+
+    .tag-row.rainbow {
+      background: linear-gradient(90deg, #ff4d5e, #ffd43b, #38d96b, #3bc9db, #b197fc);
+      color: #101422;
+    }
+
+    #reset-confirm-box {
+      display: none;
+      width: 100%;
+      background: #33151b;
+      border: 2px solid var(--red);
+      border-radius: 6px;
+      padding: 8px;
+      font-size: 0.8rem;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    /* =========================================================================
+       SCREEN 2: RENNSTRECKE & HUD
+       ========================================================================= */
+    .hud-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    @media (max-width: 720px) {
+      .hud-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .hud-card {
+      background: #141a2e;
+      border: 3px solid var(--panel-border);
+      border-radius: 6px;
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .hud-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--pixel-font);
+      font-size: 0.8rem;
+      font-weight: 900;
+    }
+
+    .meter-track {
+      width: 100%;
+      height: 14px;
+      background: #090c14;
+      border: 2px solid #3c4d7d;
+      border-radius: 4px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .meter-fill {
+      height: 100%;
+      width: 50%;
+      transition: width 0.12s linear, background-color 0.2s;
+    }
+
+    .marker-90 {
+      position: absolute;
+      left: 90%;
+      top: 0;
+      bottom: 0;
+      width: 3px;
+      background: #ffffff;
+      box-shadow: 0 0 4px #000;
+      z-index: 2;
+    }
+
+    .profi-pill {
+      display: inline-block;
+      padding: 1px 6px;
+      border-radius: 4px;
+      font-size: 0.7rem;
+      background: #252e4a;
+      color: var(--text-muted);
+    }
+
+    .profi-pill.reached {
+      background: var(--gold);
+      color: #111522;
+      animation: pulseBadge 0.8s infinite alternate;
+    }
+
+    @keyframes pulseBadge {
+      from { transform: scale(1); }
+      to { transform: scale(1.06); }
+    }
+
+    .race-stage {
+      position: relative;
+      width: 100%;
+      height: clamp(390px, 63vh, 630px);
+      border: 4px solid var(--panel-border);
+      border-radius: 8px;
+      overflow: hidden;
+      background: #0d111c;
+    }
+
+    #race-canvas {
+      width: 100%;
+      height: 100%;
+      cursor: pointer;
+    }
+
+    .event-banner {
+      position: absolute;
+      top: 14px;
+      left: 50%;
+      transform: translateX(-50%) scale(0.9);
+      background: rgba(15, 19, 34, 0.94);
+      border: 3px solid var(--gold);
+      border-radius: 8px;
+      padding: 8px 14px;
+      font-family: var(--pixel-font);
+      font-weight: 900;
+      font-size: clamp(0.82rem, 2vw, 1.06rem);
+      color: var(--gold);
+      text-align: center;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.15s, transform 0.15s;
+      z-index: 5;
+      max-width: 92%;
+    }
+
+    .event-banner.show {
+      opacity: 1;
+      transform: translateX(-50%) scale(1);
+    }
+
+    .steer-controls {
+      position: absolute;
+      bottom: 12px;
+      left: 12px;
+      right: 12px;
+      display: flex;
+      justify-content: space-between;
+      pointer-events: none;
+      z-index: 4;
+    }
+
+    .steer-btn {
+      pointer-events: auto;
+      width: 72px;
+      height: 58px;
+      font-size: 1.5rem;
+      background: rgba(26, 33, 56, 0.86);
+      border: 3px solid rgba(255, 255, 255, 0.75);
+      border-radius: 10px;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .steer-btn:active {
+      background: rgba(59, 201, 219, 0.85);
+    }
+
+    /* =========================================================================
+       RECHEN-OVERLAY MIT 10-SEKUNDEN-COUNTDOWN & BILDSCHIRM-ZIFFERNTASTATUR
+       ========================================================================= */
+    .math-modal-backdrop {
+      position: absolute;
+      inset: 0;
+      background: rgba(8, 11, 20, 0.82);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 10px;
+      z-index: 10;
+    }
+
+    .math-modal-backdrop.active {
+      display: flex;
+    }
+
+    .math-card {
+      width: 100%;
+      max-width: 390px;
+      background: #182038;
+      border: 4px solid var(--gold);
+      border-radius: 10px;
+      padding: 14px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.75);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .timer-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--pixel-font);
+      font-weight: 900;
+      font-size: 0.84rem;
+    }
+
+    .timer-bar-bg {
+      width: 100%;
+      height: 14px;
+      background: #0b0e17;
+      border: 2px solid #4c5f94;
+      border-radius: 4px;
+      overflow: hidden;
+    }
+
+    .timer-bar-fill {
+      height: 100%;
+      width: 100%;
+      background: var(--green);
+    }
+
+    .task-display {
+      background: #0f1424;
+      border: 3px solid var(--blue);
+      border-radius: 8px;
+      padding: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      font-family: var(--pixel-font);
+      font-weight: 900;
+      font-size: clamp(1.6rem, 4.5vw, 2.2rem);
+    }
+
+    .answer-slot {
+      min-width: 82px;
+      padding: 4px 10px;
+      background: #232f52;
+      border: 3px solid var(--gold);
+      border-radius: 6px;
+      color: var(--gold);
+      text-align: center;
+    }
+
+    .numpad-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 7px;
+    }
+
+    .num-btn {
+      font-family: var(--pixel-font);
+      font-weight: 900;
+      font-size: 1.35rem;
+      padding: 12px 6px;
+      background: #273459;
+      border: 3px solid #6c82bd;
+      border-radius: 8px;
+      color: #ffffff;
+      box-shadow: 0 4px 0 #0d1221;
+      cursor: pointer;
+    }
+
+    .num-btn:active {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 #0d1221;
+    }
+
+    .num-btn.del {
+      background: #8f242e;
+      border-color: #ff8787;
+      font-size: 1.05rem;
+    }
+
+    .num-btn.ok {
+      background: #267d38;
+      border-color: #8ce99a;
+      font-size: 1.1rem;
+    }
+
+    /* =========================================================================
+       SCREEN 3: POKAL-AUSWERTUNG & FREISCHALTUNGEN
+       ========================================================================= */
+    .result-panel {
+      max-width: 720px;
+      margin: 0 auto;
+      width: 100%;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 14px;
+    }
+
+    .result-trophy-big {
+      font-size: 4rem;
+      line-height: 1;
+    }
+
+    .result-grid {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+      gap: 10px;
+    }
+
+    .unlock-alert {
+      width: 100%;
+      background: #1f3326;
+      border: 3px solid var(--green);
+      border-radius: 8px;
+      padding: 10px 14px;
+      color: #b2f2bb;
+      font-weight: 800;
+      font-size: 0.92rem;
+    }
+
+    .mistakes-box {
+      width: 100%;
+      background: #121729;
+      border: 2px solid var(--panel-border);
+      border-radius: 8px;
+      padding: 10px 14px;
+      text-align: left;
+    }
+
+    .mistakes-box ul {
+      margin: 6px 0 0 0;
+      padding-left: 20px;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+      gap: 4px;
+      font-family: var(--pixel-font);
+      font-weight: 700;
+      color: #ffa8a8;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- KOPFZEILE -->
+    <header class="top-bar">
+      <div class="game-logo">🏎️ 16-BIT EINMALEINS-TURBO-RENNEN</div>
+      <div class="top-actions">
+        <button id="btn-teacher-unlock" class="btn btn-small" title="Passwortgeschützter Testmodus für Lehrkräfte">
+          🔑 Lehrer-Test
+        </button>
+        <button id="btn-sound" class="btn btn-small">🔊 Ton: AN</button>
+        <button id="btn-abort-race" class="btn btn-small btn-red" style="display:none;">✖ Abbruch</button>
+      </div>
+    </header>
+
+    <!-- PASSWORT-FENSTER FÜR LEHRKRÄFTE -->
+    <div id="teacher-modal" class="modal-backdrop">
+      <div class="pixel-box modal-box">
+        <div style="font-family:var(--pixel-font); font-weight:900; font-size:1.05rem; color:var(--gold);">
+          🔑 LEHRER-TESTMODUS
+        </div>
+        <div style="font-size:0.86rem; color:var(--text-muted); line-height:1.4;">
+          Gib das Lehrer-Passwort ein, um alle Strecken, Lackierungen und Helme sofort freizuschalten (oder wieder zu sperren):
+        </div>
+        <input id="teacher-pw-input" class="pw-input" type="password" placeholder="Passwort eingeben..." autocomplete="off" />
+        <div id="teacher-pw-error" class="pw-error"></div>
+        <div style="display:flex; gap:8px; justify-content:flex-end;">
+          <button id="btn-pw-cancel" type="button" class="btn btn-small">Abbrechen</button>
+          <button id="btn-pw-submit" type="button" class="btn btn-small btn-green">Freischalten</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- =======================================================================
+         SCREEN 1: STARTBILDSCHIRM & GARAGE
+         ======================================================================= -->
+    <main id="screen-garage" class="screen active">
+      <div class="pixel-box intro-banner">
+        <div>
+          <strong>Auf die Plätze, rechnen, los!</strong> Steuere deinen Rennwagen gezielt in die schmalen
+          <strong>Turbo-Tore</strong> (1 Spur breit) und löse <strong>12 Einmaleinsaufgaben</strong> in jeweils
+          <strong>10 Sekunden</strong>. Die Gegner halten hartnäckig mit – erst bei den
+          <strong>letzten beiden Boosts (11 &amp; 12)</strong> hängst du sie ab! Ab <strong>90 % Richtige</strong> winkt der <strong>Gold-Pokal</strong>.
+        </div>
+        <button id="btn-start-race" class="btn btn-green">▶ RENNEN STARTEN</button>
+      </div>
+
+      <div class="garage-layout">
+        <!-- Linke Spalte: Live-Vorschau & Pokale -->
+        <section class="pixel-box preview-panel">
+          <h2 class="sec-title" style="width:100%; text-align:center;">Dein 16-Bit-Rennwagen</h2>
+          <canvas id="garage-canvas" width="160" height="80"></canvas>
+          <div id="label-car-setup" style="font-weight:800; color:var(--gold); text-align:center; font-size:0.92rem;">
+            Klassik-Rot + Standard-Rennhelm
+          </div>
+          <div id="label-track-setup" style="font-weight:700; color:var(--blue); text-align:center; font-size:0.84rem;">
+            Strecke: 2er-Wiesenpiste (Reihe: 2)
+          </div>
+
+          <div class="trophy-row">
+            <div class="trophy-pill">
+              <div class="num" style="color:var(--gold);" id="stat-gold">0</div>
+              <div class="lbl">🥇 Gold (90%+)</div>
+            </div>
+            <div class="trophy-pill">
+              <div class="num" style="color:var(--silver);" id="stat-silver">0</div>
+              <div class="lbl">🥈 Silber</div>
+            </div>
+            <div class="trophy-pill">
+              <div class="num" style="color:var(--bronze);" id="stat-bronze">0</div>
+              <div class="lbl">🥉 Bronze</div>
+            </div>
+          </div>
+
+          <div style="width:100%; display:flex; justify-content:space-between; align-items:center; font-size:0.8rem; color:var(--text-muted);">
+            <span id="stat-total-trophies">Pokale gesamt: 0</span>
+            <span id="stat-total-solved">Aufgaben: 0</span>
+          </div>
+
+          <button id="btn-ask-reset" class="btn btn-small" style="width:100%;">🔄 Spielstand zurücksetzen</button>
+          <div id="reset-confirm-box">
+            <span>Wirklich alles auf 0 setzen?</span>
+            <div style="display:flex; gap:6px;">
+              <button id="btn-confirm-reset" class="btn btn-small btn-red">Ja, löschen</button>
+              <button id="btn-cancel-reset" class="btn btn-small">Nein</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Rechte Spalte: 13 Strecken, 12 Farben & 12 Helme -->
+        <section class="pixel-box custom-panel">
+          <div>
+            <h3 class="sec-title">1. Rennstrecke wählen (13 Strecken)</h3>
+            <div class="grid-tracks" id="grid-tracks"></div>
+          </div>
+
+          <div>
+            <h3 class="sec-title">2. Autofarbe / Lackierung wählen (12 Stück)</h3>
+            <div class="grid-items" id="grid-colors"></div>
+          </div>
+
+          <div>
+            <h3 class="sec-title">3. Absurden Rennfahrer-Helm wählen (12 Stück)</h3>
+            <div class="grid-items" id="grid-helmets"></div>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <!-- =======================================================================
+         SCREEN 2: RENNSTRECKE
+         ======================================================================= -->
+    <main id="screen-race" class="screen">
+      <div class="hud-grid">
+        <div class="hud-card">
+          <div class="hud-top">
+            <span>⚡ TEMPO / BOOST</span>
+            <span id="hud-speed-val">140 km/h</span>
+          </div>
+          <div class="meter-track">
+            <div id="hud-speed-fill" class="meter-fill" style="width:65%; background:var(--green);"></div>
+          </div>
+        </div>
+
+        <div class="hud-card">
+          <div class="hud-top">
+            <span>🎯 TREFFER (ZIEL: 90%)</span>
+            <span>
+              <span id="hud-acc-val">0/0 (0%)</span>
+              <span id="hud-profi-tag" class="profi-pill">90%-Siegel</span>
+            </span>
+          </div>
+          <div class="meter-track">
+            <div class="marker-90" title="90%-Zielmarke"></div>
+            <div id="hud-acc-fill" class="meter-fill" style="width:0%; background:var(--blue);"></div>
+          </div>
+        </div>
+
+        <div class="hud-card">
+          <div class="hud-top">
+            <span id="hud-track-title">🏁 2ER-WIESENPISTE</span>
+            <span id="hud-gate-val">Frage 0 / 12</span>
+          </div>
+          <div class="meter-track">
+            <div id="hud-dist-fill" class="meter-fill" style="width:0%; background:var(--gold);"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="race-stage">
+        <canvas id="race-canvas"></canvas>
+        <div id="event-banner" class="event-banner">🚀 RAKETEN-TURBO!</div>
+
+        <div class="steer-controls">
+          <button id="btn-steer-left" class="steer-btn" aria-label="Links lenken">◀</button>
+          <button id="btn-steer-right" class="steer-btn" aria-label="Rechts lenken">▶</button>
+        </div>
+
+        <!-- Rechen-Overlay -->
+        <div id="math-overlay" class="math-modal-backdrop">
+          <div class="math-card">
+            <div class="timer-row">
+              <span id="math-cp-label">⚡ TURBO-FRAGE 1 / 12</span>
+              <span id="math-timer-num">10.0 s</span>
+            </div>
+            <div class="timer-bar-bg">
+              <div id="math-timer-bar" class="timer-bar-fill"></div>
+            </div>
+
+            <div class="task-display">
+              <span id="math-task-text">7 × 8 =</span>
+              <span id="math-answer-display" class="answer-slot">?</span>
+            </div>
+
+            <div class="numpad-grid" id="numpad">
+              <button type="button" class="num-btn" data-key="1">1</button>
+              <button type="button" class="num-btn" data-key="2">2</button>
+              <button type="button" class="num-btn" data-key="3">3</button>
+              <button type="button" class="num-btn" data-key="4">4</button>
+              <button type="button" class="num-btn" data-key="5">5</button>
+              <button type="button" class="num-btn" data-key="6">6</button>
+              <button type="button" class="num-btn" data-key="7">7</button>
+              <button type="button" class="num-btn" data-key="8">8</button>
+              <button type="button" class="num-btn" data-key="9">9</button>
+              <button type="button" class="num-btn del" data-key="DEL">⌫</button>
+              <button type="button" class="num-btn" data-key="0">0</button>
+              <button type="button" class="num-btn ok" data-key="OK">OK ✔</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- =======================================================================
+         SCREEN 3: POKAL-AUSWERTUNG
+         ======================================================================= -->
+    <main id="screen-result" class="screen">
+      <div class="pixel-box result-panel">
+        <div id="res-emoji" class="result-trophy-big">🏆</div>
+        <h2 id="res-title" style="font-family:var(--pixel-font); margin:0; font-size:1.5rem; color:var(--gold);">
+          ZIEL ERREICHT!
+        </h2>
+        <p id="res-subtitle" style="margin:0; color:var(--text-muted); max-width:540px;">
+          Starke Fahrt!
+        </p>
+
+        <div class="result-grid">
+          <div class="trophy-pill">
+            <div class="num" id="res-solved">0 / 12</div>
+            <div class="lbl">Richtige Antworten</div>
+          </div>
+          <div class="trophy-pill">
+            <div class="num" id="res-pct">0 %</div>
+            <div class="lbl">Trefferquote (Ziel: 90%)</div>
+          </div>
+          <div class="trophy-pill">
+            <div class="num" id="res-time">0 s</div>
+            <div class="lbl">Rennzeit</div>
+          </div>
+          <div class="trophy-pill">
+            <div class="num" id="res-medal">-</div>
+            <div class="lbl">Pokal-Wertung</div>
+          </div>
+        </div>
+
+        <div id="res-unlocks" class="unlock-alert" style="display:none;"></div>
+
+        <div id="res-mistakes-box" class="mistakes-box" style="display:none;">
+          <strong>Zum Merken für das nächste Rennen:</strong>
+          <ul id="res-mistakes-list"></ul>
+        </div>
+
+        <div style="display:flex; flex-wrap:wrap; gap:10px; justify-content:center; margin-top:6px;">
+          <button id="btn-retry-race" class="btn btn-green">🔁 Nochmal versuchen</button>
+          <button id="btn-back-garage" class="btn btn-gold">🏠 Zur Garage</button>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    /* =========================================================================
+       1. DATENBANK: 13 STRECKEN, 12 LACKIERUNGEN, 12 HELME & LOCALSTORAGE
+       ========================================================================= */
+    const TEACHER_PASSWORD = "teacher!";
+
+    const TRACKS = [
+      { id: "t2", name: "2er-Wiesenpiste", rows: [2], kind: "single", reqTrophies: 0, bg: "#236b38", deco: "#144222", road: "#2c313d", curbA: "#ff4d5e", curbB: "#ffffff" },
+      { id: "t3", name: "3er-Waldweg", rows: [3], kind: "single", reqTrophies: 0, bg: "#1b4332", deco: "#081c15", road: "#3b322c", curbA: "#52b788", curbB: "#f8f9fa" },
+      { id: "t4", name: "4er-Wüstenstaub", rows: [4], kind: "single", reqTrophies: 0, bg: "#d4a373", deco: "#588157", road: "#4a423b", curbA: "#ff922b", curbB: "#fff3bf" },
+      { id: "t5", name: "5er-Strandkurs", rows: [5], kind: "single", reqTrophies: 0, bg: "#f4d35e", deco: "#2a9d8f", road: "#495057", curbA: "#3bc9db", curbB: "#ffffff" },
+      { id: "t6", name: "6er-Eispiste", rows: [6], kind: "single", reqTrophies: 0, bg: "#a5d8ff", deco: "#4dabf7", road: "#364fc7", curbA: "#74c0fc", curbB: "#ffffff" },
+      { id: "t7", name: "7er-Vulkanrand", rows: [7], kind: "single", reqTrophies: 0, bg: "#3b1414", deco: "#e8590c", road: "#211c1c", curbA: "#ff4d5e", curbB: "#ffd43b" },
+      { id: "t8", name: "8er-Nachtstadt", rows: [8], kind: "single", reqTrophies: 0, bg: "#111526", deco: "#364fc7", road: "#1e243b", curbA: "#f06595", curbB: "#3bc9db" },
+      { id: "t9", name: "9er-Baustelle", rows: [9], kind: "single", reqTrophies: 0, bg: "#5c4d3c", deco: "#ff922b", road: "#2b2d42", curbA: "#ffd43b", curbB: "#181a1f" },
+      { id: "t10", name: "10er-Neonbrücke", rows: [10], kind: "single", reqTrophies: 0, bg: "#17112b", deco: "#7950f2", road: "#251c42", curbA: "#38d96b", curbB: "#ffffff" },
+      { id: "mix_easy", name: "Leicht-Mix (2er, 5er, 10er)", rows: [2, 5, 10], kind: "mix", reqTrophies: 2, bg: "#2b8a3e", deco: "#ffd43b", road: "#2b303a", curbA: "#38d96b", curbB: "#ffd43b" },
+      { id: "mix_mid", name: "Mittel-Mix (3er, 4er, 6er)", rows: [3, 4, 6], kind: "mix", reqTrophies: 5, bg: "#495057", deco: "#adb5bd", road: "#212529", curbA: "#4dabf7", curbB: "#ffd43b" },
+      { id: "mix_pro", name: "Profi-Mix (7er, 8er, 9er)", rows: [7, 8, 9], kind: "mix", reqTrophies: 8, bg: "#4a151b", deco: "#ff6b6b", road: "#1a1414", curbA: "#ff922b", curbB: "#ffffff" },
+      { id: "rainbow", name: "🌈 RAINBOW-STRECKE (Alle 2–10!)", rows: [2, 3, 4, 5, 6, 7, 8, 9, 10], kind: "rainbow", reqTrophies: 12, bg: "#130f26", deco: "#ffd43b", road: "rainbow", curbA: "#ffffff", curbB: "#ffd43b" }
+    ];
+
+    const CAR_PAINTS = [
+      { id: "red", name: "Klassik-Rot", main: "#ff3b4e", dark: "#9e1926", pattern: "solid", reqTrophies: 0 },
+      { id: "green", name: "Giftgrün", main: "#38d96b", dark: "#1b7a39", pattern: "solid", reqTrophies: 0 },
+      { id: "blue", name: "Himmelblau", main: "#339af0", dark: "#1864ab", pattern: "solid", reqTrophies: 0 },
+      { id: "cow", name: "Kuhflecken", main: "#f8f9fa", dark: "#adb5bd", pattern: "cow", reqTrophies: 1 },
+      { id: "pizza", name: "Pizza-Salami", main: "#fcc419", dark: "#d97706", pattern: "pizza", reqTrophies: 2 },
+      { id: "police", name: "Polizei-Look", main: "#1c2541", dark: "#0b132b", pattern: "police", reqTrophies: 3 },
+      { id: "zebra", name: "Zebra-Streifen", main: "#f1f3f5", dark: "#868e96", pattern: "zebra", reqTrophies: 4 },
+      { id: "slime", name: "Schleim-Grün", main: "#82c91e", dark: "#4c7a0b", pattern: "slime", reqTrophies: 5 },
+      { id: "camo", name: "Pixel-Tarnung", main: "#5c940d", dark: "#2b4c05", pattern: "camo", reqTrophies: 6 },
+      { id: "lava", name: "Lava-Glanz", main: "#e8590c", dark: "#7f1d1d", pattern: "lava", reqTrophies: 8 },
+      { id: "gold", name: "Gold-Barren", main: "#ffd43b", dark: "#b8860b", pattern: "gold", reqTrophies: 10 },
+      { id: "rainbow", name: "Regenbogen-Lack", main: "#ff6b6b", dark: "#862e9c", pattern: "rainbow", reqTrophies: 12 }
+    ];
+
+    const HELMETS = [
+      { id: "standard", name: "Standard-Rennhelm", desc: "Sicher & windschnittig", reqTrophies: 0 },
+      { id: "propeller", name: "Propeller-Helm", desc: "Dreht sich im Fahrtwind", reqTrophies: 0 },
+      { id: "chef", name: "Kochmütze", desc: "Kocht heiße Zahlen", reqTrophies: 0 },
+      { id: "toiletpaper", name: "Klopapier-Rolle", desc: "Rollt bis ins Ziel", reqTrophies: 1 },
+      { id: "cactus", name: "Kaktus-Topf", desc: "Vorsicht, stachelig!", reqTrophies: 2 },
+      { id: "viking", name: "Wikinger-Helm", desc: "Mit Doppel-Hörnern", reqTrophies: 3 },
+      { id: "knight", name: "Ritterhelm", desc: "Mit Stahl-Visier", reqTrophies: 4 },
+      { id: "divingbell", name: "Taucherglocke", desc: "Kupfer-Kugel mit Bullauge", reqTrophies: 5 },
+      { id: "dino", name: "Dino-Kopf", desc: "Urzeit-Turbo-Biss", reqTrophies: 6 },
+      { id: "discoball", name: "Disco-Kugel", desc: "Funkelt in alle Richtungen", reqTrophies: 8 },
+      { id: "unicorn", name: "Einhorn-Horn", desc: "Glitzert bei Vollgas", reqTrophies: 10 },
+      { id: "crown", name: "Krone", desc: "Für Mathe-Champions", reqTrophies: 12 }
+    ];
+
+    const STORAGE_KEY = "einmaleins_turbo_16bit_save_v5";
+
+    function loadProgress() {
+      const defaults = {
+        selectedTrack: "t2",
+        selectedPaint: "red",
+        selectedHelmet: "standard",
+        bronze: 0,
+        silver: 0,
+        gold: 0,
+        totalSolved: 0,
+        trackMedals: {},
+        soundOn: true,
+        teacherUnlockAll: false
+      };
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return defaults;
+        return { ...defaults, ...JSON.parse(raw) };
+      } catch (e) {
+        return defaults;
+      }
+    }
+
+    function saveProgress() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(progress));
+      } catch (e) {}
+    }
+
+    let progress = loadProgress();
+
+    function getTotalTrophies() {
+      return progress.bronze + progress.silver + progress.gold;
+    }
+
+    function isUnlocked(item) {
+      if (progress.teacherUnlockAll) return true;
+      return getTotalTrophies() >= item.reqTrophies;
+    }
+
+    /* =========================================================================
+       2. WEB AUDIO API SOUND-SYNTHESIZER (Offline)
+       ========================================================================= */
+    let audioCtx = null;
+
+    function playTone(freq, type, duration, vol = 0.12, slideFreq = null) {
+      if (!progress.soundOn) return;
+      try {
+        if (!audioCtx) {
+          const AudioContext = window.AudioContext || window.webkitAudioContext;
+          audioCtx = new AudioContext();
+        }
+        if (audioCtx.state === "suspended") audioCtx.resume();
+
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        if (slideFreq) {
+          osc.frequency.exponentialRampToValueAtTime(slideFreq, now + duration);
+        }
+        gain.gain.setValueAtTime(vol, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + duration);
+      } catch (e) {}
+    }
+
+    function sfxClick() { playTone(520, "square", 0.06, 0.08); }
+    function sfxCheckpoint() { playTone(440, "square", 0.1, 0.1, 880); }
+    function sfxTurbo() {
+      playTone(220, "sawtooth", 0.35, 0.14, 920);
+      setTimeout(() => playTone(660, "square", 0.25, 0.1, 1180), 90);
+    }
+    function sfxWobble() {
+      playTone(190, "sawtooth", 0.25, 0.14, 95);
+      setTimeout(() => playTone(140, "square", 0.3, 0.12, 75), 140);
+    }
+    function sfxFanfare() {
+      [523, 659, 784, 1046].forEach((f, idx) => {
+        setTimeout(() => playTone(f, "square", 0.18, 0.12), idx * 100);
+      });
+    }
+
+    /* =========================================================================
+       3. 16-BIT PIXEL-ART RENDERER (AUTOS, 12 LACKIERUNGEN & 12 HELME)
+       ========================================================================= */
+    function draw16BitCar(ctx, cx, cy, p, paintId, helmetId, tick, isTurbo, isWobble, labelText = "") {
+      const paint = CAR_PAINTS.find(c => c.id === paintId) || CAR_PAINTS[0];
+      const wobbleOffset = isWobble ? Math.sin(tick * 1.1) * (p * 1.6) : 0;
+      const x = Math.round(cx + wobbleOffset);
+      const y = Math.round(cy);
+
+      ctx.save();
+
+      // Bodenschatten
+      ctx.fillStyle = "rgba(0, 0, 0, 0.45)";
+      ctx.fillRect(x - 11 * p, y + 7 * p, 22 * p, 4 * p);
+
+      // Raketen-Turbo Flammen & Funken
+      if (isTurbo) {
+        const fl = (tick % 2 === 0) ? 8 * p : 12 * p;
+        ctx.fillStyle = "#ff3b4e";
+        ctx.fillRect(x - 6 * p, y + 8 * p, 4 * p, fl);
+        ctx.fillRect(x + 2 * p, y + 8 * p, 4 * p, fl);
+        ctx.fillStyle = "#ffd43b";
+        ctx.fillRect(x - 5 * p, y + 8 * p, 2 * p, fl * 0.65);
+        ctx.fillRect(x + 3 * p, y + 8 * p, 2 * p, fl * 0.65);
+      }
+
+      // 4 Pixel-Reifen
+      const tread = (tick % 2) * p;
+      ctx.fillStyle = "#14161c";
+      ctx.fillRect(x - 12 * p, y + 1 * p, 4 * p, 7 * p);
+      ctx.fillRect(x + 8 * p, y + 1 * p, 4 * p, 7 * p);
+      ctx.fillRect(x - 11 * p, y - 7 * p, 3 * p, 5 * p);
+      ctx.fillRect(x + 8 * p, y - 7 * p, 3 * p, 5 * p);
+
+      ctx.fillStyle = "#495057";
+      ctx.fillRect(x - 11 * p, y + 2 * p + tread, 2 * p, 2 * p);
+      ctx.fillRect(x + 9 * p, y + 2 * p + tread, 2 * p, 2 * p);
+
+      // Heckspoiler
+      ctx.fillStyle = paint.dark;
+      ctx.fillRect(x - 10 * p, y + 6 * p, 20 * p, 3 * p);
+      ctx.fillStyle = paint.main;
+      ctx.fillRect(x - 9 * p, y + 6 * p, 18 * p, 2 * p);
+
+      // Karosserie
+      ctx.fillStyle = paint.dark;
+      ctx.fillRect(x - 8 * p, y - 6 * p, 16 * p, 13 * p);
+      ctx.fillStyle = paint.main;
+      ctx.fillRect(x - 7 * p, y - 7 * p, 14 * p, 13 * p);
+
+      // Frontflügel
+      ctx.fillStyle = paint.dark;
+      ctx.fillRect(x - 9 * p, y - 10 * p, 18 * p, 3 * p);
+      ctx.fillStyle = paint.main;
+      ctx.fillRect(x - 8 * p, y - 10 * p, 16 * p, 2 * p);
+
+      // Lackierungs-Muster
+      if (paint.pattern === "cow") {
+        ctx.fillStyle = "#181a1f";
+        ctx.fillRect(x - 6 * p, y - 5 * p, 4 * p, 3 * p);
+        ctx.fillRect(x + 2 * p, y + 1 * p, 5 * p, 4 * p);
+        ctx.fillRect(x - 5 * p, y + 3 * p, 3 * p, 2 * p);
+      } else if (paint.pattern === "pizza") {
+        ctx.fillStyle = "#e03131";
+        ctx.fillRect(x - 5 * p, y - 5 * p, 3 * p, 3 * p);
+        ctx.fillRect(x + 2 * p, y - 4 * p, 3 * p, 3 * p);
+        ctx.fillRect(x - 4 * p, y + 2 * p, 3 * p, 3 * p);
+        ctx.fillRect(x + 2 * p, y + 2 * p, 3 * p, 3 * p);
+      } else if (paint.pattern === "police") {
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(x - 7 * p, y - 2 * p, 14 * p, 4 * p);
+        ctx.fillStyle = (tick % 2 === 0) ? "#339af0" : "#ff3b4e";
+        ctx.fillRect(x - 3 * p, y - 6 * p, 6 * p, 2 * p);
+      } else if (paint.pattern === "zebra") {
+        ctx.fillStyle = "#181a1f";
+        ctx.fillRect(x - 7 * p, y - 5 * p, 14 * p, 2 * p);
+        ctx.fillRect(x - 7 * p, y + 1 * p, 14 * p, 2 * p);
+        ctx.fillRect(x - 7 * p, y + 4 * p, 14 * p, 2 * p);
+      } else if (paint.pattern === "slime") {
+        ctx.fillStyle = "#d8f5a2";
+        ctx.fillRect(x - 5 * p, y - 5 * p, 2 * p, 4 * p);
+        ctx.fillRect(x + 3 * p, y + 1 * p, 2 * p, 4 * p);
+      } else if (paint.pattern === "camo") {
+        ctx.fillStyle = "#2b4c05";
+        ctx.fillRect(x - 6 * p, y - 5 * p, 5 * p, 4 * p);
+        ctx.fillStyle = "#7f5539";
+        ctx.fillRect(x + 1 * p, y + 1 * p, 5 * p, 4 * p);
+      } else if (paint.pattern === "lava") {
+        ctx.fillStyle = "#ffd43b";
+        ctx.fillRect(x - 5 * p, y - 5 * p, 3 * p, 2 * p);
+        ctx.fillRect(x + 2 * p, y + 2 * p, 4 * p, 2 * p);
+      } else if (paint.pattern === "gold") {
+        ctx.fillStyle = "#fff9db";
+        ctx.fillRect(x - 5 * p, y - 8 * p, 2 * p, 13 * p);
+      } else if (paint.pattern === "rainbow") {
+        const cols = ["#ff3b4e", "#ff922b", "#ffd43b", "#38d96b", "#3bc9db", "#9775fa"];
+        cols.forEach((c, i) => {
+          ctx.fillStyle = c;
+          ctx.fillRect(x - 7 * p, y - 7 * p + i * 2.2 * p, 14 * p, 2.2 * p);
+        });
+      }
+
+      // Cockpit
+      ctx.fillStyle = "#0e121d";
+      ctx.fillRect(x - 4 * p, y - 3 * p, 8 * p, 6 * p);
+
+      // 12 Absurde Helme im Cockpit
+      if (helmetId === "standard") {
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(x - 3 * p, y - 3 * p, 6 * p, 5 * p);
+        ctx.fillStyle = "#3bc9db";
+        ctx.fillRect(x - 2 * p, y - 2 * p, 4 * p, 2 * p);
+      } else if (helmetId === "propeller") {
+        ctx.fillStyle = "#ff922b";
+        ctx.fillRect(x - 3 * p, y - 3 * p, 6 * p, 5 * p);
+        ctx.fillStyle = "#ffd43b";
+        const pw = (tick % 2 === 0) ? 10 * p : 4 * p;
+        ctx.fillRect(x - pw / 2, y - 5 * p, pw, 1.5 * p);
+      } else if (helmetId === "chef") {
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(x - 4 * p, y - 6 * p, 8 * p, 4 * p);
+        ctx.fillRect(x - 3 * p, y - 3 * p, 6 * p, 4 * p);
+      } else if (helmetId === "toiletpaper") {
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(x - 3 * p, y - 5 * p, 6 * p, 6 * p);
+        ctx.fillStyle = "#adb5bd";
+        ctx.fillRect(x - 1 * p, y - 4 * p, 2 * p, 2 * p);
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(x + 3 * p, y - 3 * p, 2 * p, 5 * p);
+      } else if (helmetId === "cactus") {
+        ctx.fillStyle = "#d9480f";
+        ctx.fillRect(x - 3 * p, y - 2 * p, 6 * p, 4 * p);
+        ctx.fillStyle = "#2b8a3e";
+        ctx.fillRect(x - 2 * p, y - 6 * p, 4 * p, 4 * p);
+        ctx.fillStyle = "#ff3b4e";
+        ctx.fillRect(x - 1 * p, y - 7 * p, 2 * p, 1.5 * p);
+      } else if (helmetId === "viking") {
+        ctx.fillStyle = "#868e96";
+        ctx.fillRect(x - 3 * p, y - 3 * p, 6 * p, 5 * p);
+        ctx.fillStyle = "#fff9db";
+        ctx.fillRect(x - 6 * p, y - 5 * p, 3 * p, 2 * p);
+        ctx.fillRect(x + 3 * p, y - 5 * p, 3 * p, 2 * p);
+      } else if (helmetId === "knight") {
+        ctx.fillStyle = "#adb5bd";
+        ctx.fillRect(x - 3 * p, y - 4 * p, 6 * p, 6 * p);
+        ctx.fillStyle = "#212529";
+        ctx.fillRect(x - 2 * p, y - 2 * p, 4 * p, 1.5 * p);
+        ctx.fillStyle = "#ff3b4e";
+        ctx.fillRect(x - 1 * p, y - 6 * p, 2 * p, 2 * p);
+      } else if (helmetId === "divingbell") {
+        ctx.fillStyle = "#d97706";
+        ctx.fillRect(x - 4 * p, y - 4 * p, 8 * p, 6 * p);
+        ctx.fillStyle = "#74c0fc";
+        ctx.fillRect(x - 2 * p, y - 3 * p, 4 * p, 3 * p);
+      } else if (helmetId === "dino") {
+        ctx.fillStyle = "#40c057";
+        ctx.fillRect(x - 3 * p, y - 4 * p, 6 * p, 6 * p);
+        ctx.fillStyle = "#ff922b";
+        ctx.fillRect(x - 1 * p, y - 6 * p, 2 * p, 2 * p);
+      } else if (helmetId === "discoball") {
+        ctx.fillStyle = "#dee2e6";
+        ctx.fillRect(x - 4 * p, y - 4 * p, 8 * p, 6 * p);
+        ctx.fillStyle = (tick % 2 === 0) ? "#3bc9db" : "#f06595";
+        ctx.fillRect(x - 3 * p, y - 3 * p, 2 * p, 2 * p);
+        ctx.fillRect(x + 1 * p, y - 1 * p, 2 * p, 2 * p);
+      } else if (helmetId === "unicorn") {
+        ctx.fillStyle = "#f8f9fa";
+        ctx.fillRect(x - 3 * p, y - 3 * p, 6 * p, 5 * p);
+        ctx.fillStyle = "#ffd43b";
+        ctx.fillRect(x - 1 * p, y - 7 * p, 2 * p, 4 * p);
+        ctx.fillStyle = "#f06595";
+        ctx.fillRect(x - 4 * p, y - 3 * p, 1.5 * p, 4 * p);
+      } else if (helmetId === "crown") {
+        ctx.fillStyle = "#343a40";
+        ctx.fillRect(x - 3 * p, y - 2 * p, 6 * p, 4 * p);
+        ctx.fillStyle = "#ffd43b";
+        ctx.fillRect(x - 4 * p, y - 5 * p, 8 * p, 3 * p);
+        ctx.fillRect(x - 4 * p, y - 7 * p, 2 * p, 2 * p);
+        ctx.fillRect(x - 1 * p, y - 7 * p, 2 * p, 2 * p);
+        ctx.fillRect(x + 2 * p, y - 7 * p, 2 * p, 2 * p);
+      }
+
+      // Namensschild für KI-Gegner
+      if (labelText) {
+        ctx.font = "900 11px 'Courier New', monospace";
+        ctx.textAlign = "center";
+        const tw = ctx.measureText(labelText).width + 8;
+        ctx.fillStyle = "rgba(12, 16, 28, 0.85)";
+        ctx.fillRect(x - tw / 2, y - 10 * p - 14, tw, 14);
+        ctx.fillStyle = "#ffffff";
+        ctx.fillText(labelText, x, y - 10 * p - 3);
+      }
+
+      ctx.restore();
+    }
+
+    /* =========================================================================
+       4. GARAGE & STARTBILDSCHIRM RENDERN
+       ========================================================================= */
+    const garageCanvas = document.getElementById("garage-canvas");
+    const garageCtx = garageCanvas.getContext("2d");
+    let garageTick = 0;
+
+    function renderGarageUI() {
+      const totalTrophies = getTotalTrophies();
+      document.getElementById("stat-gold").textContent = progress.gold;
+      document.getElementById("stat-silver").textContent = progress.silver;
+      document.getElementById("stat-bronze").textContent = progress.bronze;
+      document.getElementById("stat-total-trophies").textContent = `Pokale gesamt: ${totalTrophies}`;
+      document.getElementById("stat-total-solved").textContent = `Aufgaben: ${progress.totalSolved}`;
+
+      if (!isUnlocked(TRACKS.find(t => t.id === progress.selectedTrack) || TRACKS[0])) progress.selectedTrack = "t2";
+      if (!isUnlocked(CAR_PAINTS.find(c => c.id === progress.selectedPaint) || CAR_PAINTS[0])) progress.selectedPaint = "red";
+      if (!isUnlocked(HELMETS.find(h => h.id === progress.selectedHelmet) || HELMETS[0])) progress.selectedHelmet = "standard";
+
+      const curTrack = TRACKS.find(t => t.id === progress.selectedTrack);
+      const curPaint = CAR_PAINTS.find(c => c.id === progress.selectedPaint);
+      const curHelmet = HELMETS.find(h => h.id === progress.selectedHelmet);
+
+      document.getElementById("label-car-setup").textContent = `${curPaint.name} + ${curHelmet.name}`;
+      document.getElementById("label-track-setup").textContent = `Strecke: ${curTrack.name}`;
+
+      // Strecken-Liste
+      const gridTracks = document.getElementById("grid-tracks");
+      gridTracks.innerHTML = "";
+      TRACKS.forEach(tr => {
+        const free = isUnlocked(tr);
+        const missing = Math.max(0, tr.reqTrophies - totalTrophies);
+        const medal = progress.trackMedals[tr.id] || "";
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "card-btn" + (progress.selectedTrack === tr.id ? " selected" : "") + (!free ? " locked" : "");
+        const tagClass = tr.kind === "rainbow" ? "tag-row rainbow" : (tr.kind === "mix" ? "tag-row mix" : "tag-row");
+        btn.innerHTML = `
+          <div class="card-head">${free ? tr.name : "🔒 " + tr.name} ${medal}</div>
+          <div><span class="${tagClass}">Reihen: ${tr.rows.join(", ")}</span></div>
+          <div class="card-sub">${free ? "Bereit zum Start" : `Noch ${missing} Pokal${missing === 1 ? "" : "e"} nötig (${tr.reqTrophies} gesamt)`}</div>
+        `;
+        btn.addEventListener("click", () => {
+          if (!free) return;
+          sfxClick();
+          progress.selectedTrack = tr.id;
+          saveProgress();
+          renderGarageUI();
+        });
+        gridTracks.appendChild(btn);
+      });
+
+      // Lackierungen-Liste
+      const gridColors = document.getElementById("grid-colors");
+      gridColors.innerHTML = "";
+      CAR_PAINTS.forEach(cp => {
+        const free = isUnlocked(cp);
+        const missing = Math.max(0, cp.reqTrophies - totalTrophies);
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "card-btn" + (progress.selectedPaint === cp.id ? " selected" : "") + (!free ? " locked" : "");
+        const sw = cp.pattern === "rainbow"
+          ? "linear-gradient(90deg, #ff3b4e, #ffd43b, #38d96b, #3bc9db)"
+          : cp.main;
+        btn.innerHTML = `
+          <div class="card-head">
+            <span class="swatch" style="background:${sw};"></span>
+            <span>${free ? cp.name : "🔒 Gesperrt"}</span>
+          </div>
+          <div class="card-sub">${free ? "Auswählbar" : `Ab ${cp.reqTrophies} Pokalen (noch ${missing})`}</div>
+        `;
+        btn.addEventListener("click", () => {
+          if (!free) return;
+          sfxClick();
+          progress.selectedPaint = cp.id;
+          saveProgress();
+          renderGarageUI();
+        });
+        gridColors.appendChild(btn);
+      });
+
+      // Helme-Liste
+      const gridHelmets = document.getElementById("grid-helmets");
+      gridHelmets.innerHTML = "";
+      HELMETS.forEach(hm => {
+        const free = isUnlocked(hm);
+        const missing = Math.max(0, hm.reqTrophies - totalTrophies);
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "card-btn" + (progress.selectedHelmet === hm.id ? " selected" : "") + (!free ? " locked" : "");
+        btn.innerHTML = `
+          <div class="card-head">${free ? "🪖 " + hm.name : "🔒 Gesperrt"}</div>
+          <div class="card-sub">${free ? hm.desc : `Ab ${hm.reqTrophies} Pokalen (noch ${missing})`}</div>
+        `;
+        btn.addEventListener("click", () => {
+          if (!free) return;
+          sfxClick();
+          progress.selectedHelmet = hm.id;
+          saveProgress();
+          renderGarageUI();
+        });
+        gridHelmets.appendChild(btn);
+      });
+    }
+
+    function loopGaragePreview() {
+      if (document.getElementById("screen-garage").classList.contains("active")) {
+        garageTick++;
+        const tr = TRACKS.find(t => t.id === progress.selectedTrack) || TRACKS[0];
+        garageCtx.clearRect(0, 0, garageCanvas.width, garageCanvas.height);
+
+        if (tr.road === "rainbow") {
+          const cols = ["#ff3b4e", "#ff922b", "#ffd43b", "#38d96b", "#3bc9db", "#9775fa"];
+          const sh = 14;
+          for (let y = -sh; y < garageCanvas.height + sh; y += sh) {
+            const idx = Math.abs(Math.floor((y + garageTick * 2) / sh)) % cols.length;
+            garageCtx.fillStyle = cols[idx];
+            garageCtx.fillRect(0, y, garageCanvas.width, sh);
+          }
+        } else {
+          garageCtx.fillStyle = tr.road;
+          garageCtx.fillRect(0, 0, garageCanvas.width, garageCanvas.height);
+        }
+
+        garageCtx.fillStyle = "#ffffff";
+        const offset = (garageTick * 2) % 20;
+        for (let y = -20 + offset; y < garageCanvas.height; y += 20) {
+          garageCtx.fillRect(garageCanvas.width / 2 - 2, y, 4, 10);
+        }
+
+        draw16BitCar(
+          garageCtx,
+          garageCanvas.width / 2,
+          garageCanvas.height / 2 + 4,
+          3,
+          progress.selectedPaint,
+          progress.selectedHelmet,
+          Math.floor(garageTick / 6),
+          false,
+          false
+        );
+      }
+      requestAnimationFrame(loopGaragePreview);
+    }
+
+    /* =========================================================================
+       5. RENN-ENGINE:
+       - 3 Spuren (0 = Links, 1 = Mitte, 2 = Rechts)
+       - Schmale Turbo-Tore (jeweils 1/3 der Fahrbahnbreite)
+       - Verpassen lässt sofort ein neues Tor spawnen, bis 12 Fragen beantwortet wurden
+       - Gegner fahren mitten im Sichtfeld auf Höhe des Spielers mit und werden
+         erst bei den letzten beiden Boosts (Frage 11 & 12) nach hinten abgehängt
+       ========================================================================= */
+    const raceCanvas = document.getElementById("race-canvas");
+    const raceCtx = raceCanvas.getContext("2d");
+
+    const TOTAL_QUESTIONS = 12;     // 12 Fragen pro Rennen
+    const TIME_PER_TASK = 10.0;     // 10 Sekunden Zeitlimit
+    const LANE_CENTERS = [-0.66, 0, 0.66]; // Normierte Spur-Mitten (Links, Mitte, Rechts)
+
+    const AI_RIVALS = [
+      { name: "Rasenmäher-Renner", lane: 0, paintId: "green", helmetId: "cactus", baseRelY: -42 },
+      { name: "Bananen-Buggy", lane: 2, paintId: "gold", helmetId: "knight", baseRelY: -86 },
+      { name: "Turbo-Schnecke", lane: 1, paintId: "slime", helmetId: "toiletpaper", baseRelY: 24 }
+    ];
+
+    let race = null;
+    let prevTime = 0;
+    const keysHeld = { left: false, right: false };
+
+    function resizeCanvas() {
+      const box = raceCanvas.parentElement;
+      if (!box) return;
+      raceCanvas.width = box.clientWidth;
+      raceCanvas.height = box.clientHeight;
+    }
+    window.addEventListener("resize", resizeCanvas);
+
+    function showScreen(id) {
+      document.querySelectorAll(".screen").forEach(el => el.classList.remove("active"));
+      document.getElementById(id).classList.add("active");
+      document.getElementById("btn-abort-race").style.display = (id === "screen-race") ? "inline-flex" : "none";
+      if (id === "screen-race") resizeCanvas();
+    }
+
+    function showBanner(msg, color = "#ffd43b", ms = 1600) {
+      const el = document.getElementById("event-banner");
+      el.textContent = msg;
+      el.style.color = color;
+      el.style.borderColor = color;
+      el.classList.add("show");
+      clearTimeout(el._tid);
+      el._tid = setTimeout(() => el.classList.remove("show"), ms);
+    }
+
+    function createTask(rows, usedSet) {
+      let r, f, key;
+      let tries = 0;
+      do {
+        r = rows[Math.floor(Math.random() * rows.length)];
+        f = Math.floor(Math.random() * 10) + 1;
+        key = `${f}x${r}`;
+        tries++;
+      } while (usedSet.has(key) && tries < 45);
+      usedSet.add(key);
+
+      const swap = Math.random() < 0.45;
+      const a = swap ? r : f;
+      const b = swap ? f : r;
+      return { a, b, answer: a * b, label: `${a} × ${b} =` };
+    }
+
+    function pickNextGateLane(lastLane) {
+      const candidates = [0, 1, 2].filter(l => l !== lastLane);
+      return candidates[Math.floor(Math.random() * candidates.length)];
+    }
+
+    function startRace() {
+      sfxClick();
+      const tr = TRACKS.find(t => t.id === progress.selectedTrack) || TRACKS[0];
+      showScreen("screen-race");
+      document.getElementById("math-overlay").classList.remove("active");
+      document.getElementById("hud-track-title").textContent = `🏁 ${tr.name.toUpperCase()}`;
+
+      race = {
+        track: tr,
+        active: true,
+        mathPaused: false,
+        startTime: performance.now(),
+        elapsedRaceSec: 0,
+        carX: 0,                // Startet in der mittleren Spur (0)
+        speed: 68,              // Starttempo (sinkt ohne Boost ab!)
+        decayRate: 4.5,         // Tempo-Abfall pro Sekunde ohne Boost
+        turboTime: 0,
+        wobbleTime: 0,
+        roadScroll: 0,
+        // Gegner fahren direkt im Sichtfeld mit
+        rivals: AI_RIVALS.map((r, i) => ({
+          ...r,
+          relY: r.baseRelY,
+          phase: i * 1.9
+        })),
+        rivalsDropBack: false,  // Erst ab Frage 11 & 12 werden sie nach hinten abgehängt!
+        gateOnRoad: true,
+        gateLane: 1,            // Erstes Tor auf Spur 1 (Mitte)
+        gateY: -50,
+        respawnTimer: 0,
+        answered: 0,
+        correct: 0,
+        finishCountdown: -1,    // Kurzer Zielsprint nach der 12. Frage
+        mistakes: [],
+        usedKeys: new Set(),
+        task: null,
+        typed: "",
+        timeLeft: TIME_PER_TASK,
+        tick: 0
+      };
+
+      updateHUD();
+      prevTime = performance.now();
+      requestAnimationFrame(gameLoop);
+    }
+
+    function updateHUD() {
+      if (!race) return;
+      const spd = Math.max(0, Math.round(race.speed));
+      const kmh = Math.round(spd * 2.1);
+      document.getElementById("hud-speed-val").textContent = `${kmh} km/h`;
+
+      const sFill = document.getElementById("hud-speed-fill");
+      sFill.style.width = `${Math.min(100, spd)}%`;
+      if (spd > 55) sFill.style.background = "var(--green)";
+      else if (spd > 25) sFill.style.background = "var(--gold)";
+      else sFill.style.background = "var(--red)";
+
+      const pct = race.answered > 0 ? Math.round((race.correct / race.answered) * 100) : 0;
+      document.getElementById("hud-acc-val").textContent = `${race.correct}/${race.answered} (${pct}%)`;
+      document.getElementById("hud-acc-fill").style.width = `${pct}%`;
+
+      const profiTag = document.getElementById("hud-profi-tag");
+      if (race.answered >= 10 && pct >= 90) {
+        profiTag.textContent = "90%-Siegel: aktiv!";
+        profiTag.classList.add("reached");
+      } else {
+        profiTag.textContent = "90%-Siegel";
+        profiTag.classList.remove("reached");
+      }
+
+      document.getElementById("hud-gate-val").textContent = `Frage ${race.answered} / ${TOTAL_QUESTIONS}`;
+      document.getElementById("hud-dist-fill").style.width = `${Math.min(100, (race.answered / TOTAL_QUESTIONS) * 100)}%`;
+    }
+
+    function triggerMathGate() {
+      race.mathPaused = true;
+      const currentQNum = race.answered + 1;
+      race.task = createTask(race.track.rows, race.usedKeys);
+      race.typed = "";
+      race.timeLeft = TIME_PER_TASK;
+
+      document.getElementById("math-cp-label").textContent =
+        currentQNum >= TOTAL_QUESTIONS - 1
+          ? `🔥 ENDSPITZE: FRAGE ${currentQNum} / ${TOTAL_QUESTIONS}`
+          : `⚡ TURBO-FRAGE ${currentQNum} / ${TOTAL_QUESTIONS}`;
+      document.getElementById("math-task-text").textContent = race.task.label;
+      document.getElementById("math-answer-display").textContent = "?";
+      document.getElementById("math-timer-num").textContent = "10.0 s";
+      const tBar = document.getElementById("math-timer-bar");
+      tBar.style.width = "100%";
+      tBar.style.background = "var(--green)";
+
+      sfxCheckpoint();
+      document.getElementById("math-overlay").classList.add("active");
+    }
+
+    function handleNumpadInput(key) {
+      if (!race || !race.active || !race.mathPaused) return;
+      if (key === "DEL") {
+        sfxClick();
+        race.typed = race.typed.slice(0, -1);
+        document.getElementById("math-answer-display").textContent = race.typed || "?";
+      } else if (key === "OK") {
+        if (race.typed.length === 0) return;
+        evaluateAnswer(false);
+      } else if (/^[0-9]$/.test(key)) {
+        if (race.typed.length < 3) {
+          sfxClick();
+          race.typed += key;
+          document.getElementById("math-answer-display").textContent = race.typed;
+        }
+      }
+    }
+
+    function evaluateAnswer(timedOut) {
+      if (!race || !race.mathPaused) return;
+      const val = parseInt(race.typed, 10);
+      const isRight = !timedOut && val === race.task.answer;
+
+      race.answered++;
+      progress.totalSolved++;
+      saveProgress();
+
+      race.mathPaused = false;
+      race.gateOnRoad = false;
+      document.getElementById("math-overlay").classList.remove("active");
+
+      // Nächstes Tor vorbereiten, falls noch keine 12 Fragen beantwortet wurden
+      if (race.answered < TOTAL_QUESTIONS) {
+        race.respawnTimer = 0.75;
+      } else {
+        race.finishCountdown = 1.6; // Zielsprint zur Ziellinie
+      }
+
+      const isFinalTwo = (race.answered >= TOTAL_QUESTIONS - 1); // Frage 11 oder 12
+
+      if (isRight) {
+        race.correct++;
+        race.speed = Math.min(100, race.speed + 38);
+        race.turboTime = 3.0;
+        race.wobbleTime = 0;
+        sfxTurbo();
+
+        // Erst bei den letzten beiden Boosts (Frage 11 & 12) werden die Gegner nach hinten abgehängt!
+        if (isFinalTwo) {
+          race.rivalsDropBack = true;
+          showBanner(
+            race.answered === TOTAL_QUESTIONS
+              ? "🏁 LETZTER TURBO! GEGNER ABGEHÄNGT – AB INS ZIEL!"
+              : "💨 BOOST 11! DU ZIEHST AN DEN GEGNERN VORBEI!",
+            "#38d96b",
+            1900
+          );
+        } else {
+          showBanner("🚀 RAKETEN-TURBO! GEGNER BLEIBEN HARTNÄCKIG DRAN!", "#38d96b", 1500);
+        }
+      } else {
+        race.speed = Math.max(18, race.speed - 22);
+        race.turboTime = 0;
+        race.wobbleTime = 1.7;
+        const reason = timedOut ? "Zeit abgelaufen" : `deine Antwort: ${isNaN(val) ? "-" : val}`;
+        race.mistakes.push(`${race.task.a} × ${race.task.b} = ${race.task.answer} (${reason})`);
+        sfxWobble();
+
+        showBanner(
+          timedOut
+            ? `⏰ ZEIT UM! ${race.task.a} × ${race.task.b} = ${race.task.answer}`
+            : `💥 WACKEL-DEBUFF! Richtig: ${race.task.answer}`,
+          "#ff4d5e",
+          1900
+        );
+      }
+
+      updateHUD();
+    }
+
+    function endRace(reachedFinish) {
+      if (!race) return;
+      race.active = false;
+      document.getElementById("math-overlay").classList.remove("active");
+
+      const pct = race.answered > 0 ? Math.round((race.correct / race.answered) * 100) : 0;
+      const totalSec = Math.max(1, Math.round(race.elapsedRaceSec));
+
+      const prevTracks = TRACKS.filter(t => isUnlocked(t)).map(t => t.id);
+      const prevPaints = CAR_PAINTS.filter(c => isUnlocked(c)).map(c => c.id);
+      const prevHelmets = HELMETS.filter(h => isUnlocked(h)).map(h => h.id);
+
+      let medalText = "Kein Pokal";
+      let bigEmoji = "⛽";
+      let medalIcon = "";
+
+      if (reachedFinish) {
+        if (pct >= 90 && race.answered >= TOTAL_QUESTIONS) {
+          medalText = "🥇 GOLD-POKAL (90%-PROFI)";
+          bigEmoji = "🏆";
+          medalIcon = "🥇";
+          progress.gold++;
+          sfxFanfare();
+        } else if (pct >= 75) {
+          medalText = "🥈 SILBER-POKAL";
+          bigEmoji = "🥈";
+          medalIcon = "🥈";
+          progress.silver++;
+          sfxFanfare();
+        } else if (pct >= 50) {
+          medalText = "🥉 BRONZE-POKAL";
+          bigEmoji = "🥉";
+          medalIcon = "🥉";
+          progress.bronze++;
+          sfxTurbo();
+        } else {
+          medalText = "Unter 50 % (Kein Pokal)";
+          bigEmoji = "🏁";
+          sfxWobble();
+        }
+      } else {
+        sfxWobble();
+      }
+
+      if (medalIcon) {
+        const rankOrder = { "": 0, "🥉": 1, "🥈": 2, "🥇": 3 };
+        const old = progress.trackMedals[race.track.id] || "";
+        if (rankOrder[medalIcon] > rankOrder[old]) {
+          progress.trackMedals[race.track.id] = medalIcon;
+        }
+      }
+
+      saveProgress();
+
+      const unlockedNames = [];
+      TRACKS.forEach(t => { if (!prevTracks.includes(t.id) && isUnlocked(t)) unlockedNames.push(`Strecke „${t.name}“`); });
+      CAR_PAINTS.forEach(c => { if (!prevPaints.includes(c.id) && isUnlocked(c)) unlockedNames.push(`Lackierung „${c.name}“`); });
+      HELMETS.forEach(h => { if (!prevHelmets.includes(h.id) && isUnlocked(h)) unlockedNames.push(`Helm „${h.name}“`); });
+
+      const titleEl = document.getElementById("res-title");
+      const subEl = document.getElementById("res-subtitle");
+
+      if (reachedFinish) {
+        titleEl.textContent = "🏁 ZIEL ERREICHT!";
+        titleEl.style.color = "var(--gold)";
+        subEl.textContent = (pct >= 90)
+          ? "90-%-Profi-Siegel! Du hast alle Gegner abgehängt und dir den Gold-Pokal geholt!"
+          : "Alle 12 Fragen geschafft! Für den Gold-Pokal brauchst du mindestens 90 % Richtige (11 oder 12 von 12).";
+      } else {
+        titleEl.textContent = "⛽ MOTOR AUS!";
+        titleEl.style.color = "var(--red)";
+        subEl.textContent = "Du bist ausgerollt, weil du dauerhaft keine Turbo-Tore eingesammelt hast! Versuch es direkt nochmal.";
+      }
+
+      document.getElementById("res-emoji").textContent = bigEmoji;
+      document.getElementById("res-solved").textContent = `${race.correct} / ${race.answered}`;
+      document.getElementById("res-pct").textContent = `${pct} %`;
+      document.getElementById("res-time").textContent = `${totalSec} s`;
+      document.getElementById("res-medal").textContent = medalText;
+
+      const unlockBox = document.getElementById("res-unlocks");
+      if (unlockedNames.length > 0) {
+        unlockBox.style.display = "block";
+        unlockBox.textContent = `🎉 NEU FREIGESCHALTET: ${unlockedNames.join(" • ")}!`;
+      } else {
+        unlockBox.style.display = "none";
+      }
+
+      const mBox = document.getElementById("res-mistakes-box");
+      const mList = document.getElementById("res-mistakes-list");
+      mList.innerHTML = "";
+      if (race.mistakes.length > 0) {
+        mBox.style.display = "block";
+        race.mistakes.forEach(m => {
+          const li = document.createElement("li");
+          li.textContent = m;
+          mList.appendChild(li);
+        });
+      } else {
+        mBox.style.display = "none";
+      }
+
+      showScreen("screen-result");
+    }
+
+    function gameLoop(now) {
+      if (!race || !race.active) return;
+      const dt = Math.min(0.05, (now - prevTime) / 1000);
+      prevTime = now;
+      race.tick++;
+
+      if (race.mathPaused) {
+        race.timeLeft -= dt;
+        const left = Math.max(0, race.timeLeft);
+        document.getElementById("math-timer-num").textContent = `${left.toFixed(1)} s`;
+        const bar = document.getElementById("math-timer-bar");
+        bar.style.width = `${(left / TIME_PER_TASK) * 100}%`;
+        if (left <= 3.0) bar.style.background = "var(--red)";
+        else if (left <= 6.0) bar.style.background = "var(--gold)";
+
+        if (race.timeLeft <= 0) {
+          evaluateAnswer(true);
+        }
+      } else {
+        race.elapsedRaceSec += dt;
+
+        // Lenken über die 3 Spuren
+        if (keysHeld.left) race.carX = Math.max(-0.84, race.carX - 2.2 * dt);
+        if (keysHeld.right) race.carX = Math.min(0.84, race.carX + 2.2 * dt);
+
+        if (race.turboTime > 0) race.turboTime -= dt;
+        if (race.wobbleTime > 0) race.wobbleTime -= dt;
+
+        // Kontinuierlicher Geschwindigkeitsabfall ohne frischen Boost
+        if (race.turboTime <= 0 && race.finishCountdown < 0) {
+          race.speed -= race.decayRate * dt;
+        }
+
+        // Ausrollen / Scheitern bei dauerhaftem Verpassen der Boosts
+        if (race.speed <= 0) {
+          race.speed = 0;
+          updateHUD();
+          endRace(false);
+          return;
+        }
+
+        const effectiveSpeed = race.speed + (race.turboTime > 0 ? 35 : 0);
+        race.roadScroll = (race.roadScroll + effectiveSpeed * 5.2 * dt) % 64;
+
+        // =====================================================================
+        // GEGNER-VERHALTEN:
+        // - Während Frage 1 bis 10: Gegner fahren aktiv mitten im Sichtfeld mit
+        //   (mal knapp vor dem Spieler, mal daneben, mal knapp dahinter).
+        // - Ab Frage 11 & 12 (rivalsDropBack === true): Gegner fallen nach hinten
+        //   aus dem Bildschirm heraus, sodass der Spieler klar gewinnt!
+        // =====================================================================
+        race.rivals.forEach((rv, i) => {
+          if (race.rivalsDropBack) {
+            rv.relY += 230 * dt; // Fallen sichtbar nach hinten ab
+          } else {
+            const wave = Math.sin(race.tick * 0.038 + rv.phase) * 52;
+            const turboShift = (race.turboTime > 0) ? 45 : 0;
+            const targetRelY = rv.baseRelY + wave + turboShift;
+            rv.relY += (targetRelY - rv.relY) * 2.2 * dt;
+          }
+        });
+
+        // =====================================================================
+        // SCHMALE TURBO-TORE (1/3 DER FAHRBAHNBREITE = EINE SPUR):
+        // - Spawnen immer wieder neu, bis 12 Fragen beantwortet wurden.
+        // - Verpassen hat keinen sofortigen Debuff, sondern lässt einfach das
+        //   nächste Tor spawnen.
+        // =====================================================================
+        const h = raceCanvas.height;
+        const playerY = h - 125;
+
+        if (race.answered < TOTAL_QUESTIONS) {
+          if (!race.gateOnRoad) {
+            race.respawnTimer -= dt;
+            if (race.respawnTimer <= 0) {
+              race.gateLane = pickNextGateLane(race.gateLane);
+              race.gateOnRoad = true;
+              race.gateY = -45;
+            }
+          } else {
+            race.gateY += effectiveSpeed * 5.2 * dt;
+
+            // Prüfen, ob der Spieler die richtige Spur für das schmale Tor trifft
+            const gateCenterX = LANE_CENTERS[race.gateLane];
+            const hitY = Math.abs(race.gateY - playerY) < 28;
+            const hitLane = Math.abs(race.carX - gateCenterX) < 0.34;
+
+            if (hitY && hitLane) {
+              triggerMathGate();
+            } else if (race.gateY > h + 45) {
+              // Tor verpasst -> kein sofortiger Debuff, einfach neues Tor spawnen!
+              race.gateOnRoad = false;
+              race.respawnTimer = 0.45;
+            }
+          }
+        } else if (race.finishCountdown >= 0) {
+          // Zielsprint nach der 12. Frage
+          race.finishCountdown -= dt;
+          if (race.finishCountdown <= 0) {
+            updateHUD();
+            endRace(true);
+            return;
+          }
+        }
+
+        updateHUD();
+      }
+
+      renderRaceCanvas();
+      requestAnimationFrame(gameLoop);
+    }
+
+    function renderRaceCanvas() {
+      const w = raceCanvas.width;
+      const h = raceCanvas.height;
+      const tr = race.track;
+      raceCtx.clearRect(0, 0, w, h);
+
+      // Strecken-Umgebung
+      raceCtx.fillStyle = tr.bg;
+      raceCtx.fillRect(0, 0, w, h);
+
+      const roadW = Math.min(w * 0.88, 570);
+      const roadX = (w - roadW) / 2;
+      const laneW = roadW / 3;
+
+      // Pixel-Deko am Rand
+      raceCtx.fillStyle = tr.deco;
+      for (let y = -64 + race.roadScroll; y < h + 64; y += 64) {
+        raceCtx.fillRect(roadX - 38, y + 8, 22, 22);
+        raceCtx.fillRect(roadX + roadW + 16, y + 34, 22, 22);
+      }
+
+      // Leitplanken / Curbs
+      const curbW = 14;
+      for (let y = -64 + race.roadScroll; y < h + 64; y += 32) {
+        const alt = Math.floor((y - race.roadScroll) / 32) % 2 === 0;
+        raceCtx.fillStyle = alt ? tr.curbA : tr.curbB;
+        raceCtx.fillRect(roadX - curbW, y, curbW, 32);
+        raceCtx.fillRect(roadX + roadW, y, curbW, 32);
+      }
+
+      // Fahrbahn
+      if (tr.road === "rainbow") {
+        const rb = ["#ff3b4e", "#ff922b", "#ffd43b", "#38d96b", "#3bc9db", "#9775fa"];
+        const sh = 32;
+        for (let y = -64 + race.roadScroll; y < h + 64; y += sh) {
+          const idx = Math.abs(Math.floor((y - race.roadScroll) / sh)) % rb.length;
+          raceCtx.fillStyle = rb[idx];
+          raceCtx.fillRect(roadX, y, roadW, sh);
+        }
+        raceCtx.fillStyle = "#ffffff";
+        for (let y = -64 + race.roadScroll; y < h + 64; y += 64) {
+          raceCtx.fillRect(roadX + roadW * 0.22, y + 10, 6, 6);
+          raceCtx.fillRect(roadX + roadW * 0.78, y + 42, 6, 6);
+        }
+      } else {
+        raceCtx.fillStyle = tr.road;
+        raceCtx.fillRect(roadX, 0, roadW, h);
+      }
+
+      // Spur-Trennlinien (teilen die Straße exakt in 3 Drittel)
+      raceCtx.fillStyle = "rgba(255, 255, 255, 0.58)";
+      const l1 = roadX + laneW;
+      const l2 = roadX + laneW * 2;
+      for (let y = -64 + race.roadScroll; y < h + 64; y += 64) {
+        raceCtx.fillRect(l1 - 3, y, 6, 30);
+        raceCtx.fillRect(l2 - 3, y, 6, 30);
+      }
+
+      // Ziellinie während des Zielsprints nach Frage 12
+      if (race.finishCountdown >= 0) {
+        const progressSprint = 1 - Math.max(0, race.finishCountdown / 1.6);
+        const finishY = -30 + progressSprint * (h - 95);
+        const sq = 16;
+        for (let fx = roadX; fx < roadX + roadW; fx += sq) {
+          const even = Math.floor((fx - roadX) / sq) % 2 === 0;
+          raceCtx.fillStyle = even ? "#ffffff" : "#111522";
+          raceCtx.fillRect(fx, finishY, sq, sq);
+          raceCtx.fillStyle = even ? "#111522" : "#ffffff";
+          raceCtx.fillRect(fx, finishY + sq, sq, sq);
+        }
+      }
+
+      // Speed-Linien bei Raketen-Turbo
+      if (race.turboTime > 0) {
+        raceCtx.fillStyle = "rgba(255, 255, 255, 0.72)";
+        for (let i = 0; i < 6; i++) {
+          const sx = roadX + ((i * 89 + race.tick * 13) % Math.max(1, Math.floor(roadW)));
+          const sy = (race.tick * 40 + i * 115) % Math.max(1, h);
+          raceCtx.fillRect(sx, sy, 4, 34);
+        }
+      }
+
+      // Schmales Turbo-Tor (deckt exakt 1/3 der Fahrbahnbreite ab!)
+      if (race.gateOnRoad) {
+        const gy = race.gateY;
+        const gx = roadX + race.gateLane * laneW;
+        const gw = laneW;
+
+        raceCtx.fillStyle = "rgba(255, 212, 59, 0.36)";
+        raceCtx.fillRect(gx + 4, gy - 16, gw - 8, 32);
+
+        raceCtx.fillStyle = "#ffd43b";
+        raceCtx.fillRect(gx + 4, gy - 7, gw - 8, 14);
+
+        // Leuchtende Tor-Pfosten links und rechts der Spur
+        raceCtx.fillStyle = "#3bc9db";
+        raceCtx.fillRect(gx + 2, gy - 22, 12, 44);
+        raceCtx.fillRect(gx + gw - 14, gy - 22, 12, 44);
+
+        raceCtx.fillStyle = "#111522";
+        raceCtx.font = "900 13px 'Courier New', monospace";
+        raceCtx.textAlign = "center";
+        raceCtx.fillText(`⚡ BOOST ${race.answered + 1} ⚡`, gx + gw / 2, gy + 4);
+      }
+
+      const playerY = h - 125;
+      const scale = Math.max(3, Math.min(4.4, roadW / 118));
+
+      // 3 hartnäckige KI-Rivalen zeichnen
+      race.rivals.forEach((rv, i) => {
+        const ry = playerY + rv.relY;
+        if (ry > -110 && ry < h + 110) {
+          const rx = roadX + rv.lane * laneW + laneW / 2;
+          draw16BitCar(
+            raceCtx,
+            rx,
+            ry,
+            scale * 0.92,
+            rv.paintId,
+            rv.helmetId,
+            Math.floor((race.tick + i * 5) / 4),
+            false,
+            false,
+            rv.name
+          );
+        }
+      });
+
+      // Spieler-Rennwagen zeichnen
+      const playerX = w / 2 + race.carX * (roadW * 0.5);
+      draw16BitCar(
+        raceCtx,
+        playerX,
+        playerY,
+        scale,
+        progress.selectedPaint,
+        progress.selectedHelmet,
+        Math.floor(race.tick / 4),
+        race.turboTime > 0,
+        race.wobbleTime > 0
+      );
+    }
+
+    /* =========================================================================
+       6. EVENT-LISTENER (TASTATUR, TOUCH, SPUR-TIPPEN, LEHRER-PASSWORT)
+       ========================================================================= */
+    document.getElementById("btn-start-race").addEventListener("click", startRace);
+    document.getElementById("btn-retry-race").addEventListener("click", startRace);
+
+    document.getElementById("btn-back-garage").addEventListener("click", () => {
+      sfxClick();
+      renderGarageUI();
+      showScreen("screen-garage");
+    });
+
+    document.getElementById("btn-abort-race").addEventListener("click", () => {
+      if (race) race.active = false;
+      document.getElementById("math-overlay").classList.remove("active");
+      sfxClick();
+      renderGarageUI();
+      showScreen("screen-garage");
+    });
+
+    // Direktes Tippen/Klicken auf eine der 3 Spuren im Canvas (ideal für Tablet!)
+    raceCanvas.addEventListener("pointerdown", (e) => {
+      if (!race || !race.active || race.mathPaused) return;
+      const rect = raceCanvas.getBoundingClientRect();
+      const relX = (e.clientX - rect.left) / rect.width;
+      if (relX < 0.36) race.carX = LANE_CENTERS[0];
+      else if (relX > 0.64) race.carX = LANE_CENTERS[2];
+      else race.carX = LANE_CENTERS[1];
+    });
+
+    // Eingebaute Bildschirm-Zifferntastatur
+    document.querySelectorAll("#numpad .num-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        handleNumpadInput(btn.dataset.key);
+      });
+    });
+
+    // Physische Tastatur
+    window.addEventListener("keydown", (e) => {
+      const teacherModal = document.getElementById("teacher-modal");
+      if (teacherModal.classList.contains("active")) {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          submitTeacherPassword();
+        } else if (e.key === "Escape") {
+          e.preventDefault();
+          closeTeacherModal();
+        }
+        return;
+      }
+
+      if (race && race.active && race.mathPaused) {
+        if (e.key >= "0" && e.key <= "9") {
+          e.preventDefault();
+          handleNumpadInput(e.key);
+        } else if (e.key === "Backspace" || e.key === "Delete") {
+          e.preventDefault();
+          handleNumpadInput("DEL");
+        } else if (e.key === "Enter") {
+          e.preventDefault();
+          handleNumpadInput("OK");
+        }
+        return;
+      }
+
+      if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") keysHeld.left = true;
+      if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") keysHeld.right = true;
+    });
+
+    window.addEventListener("keyup", (e) => {
+      if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") keysHeld.left = false;
+      if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") keysHeld.right = false;
+    });
+
+    // Touch- / Maus-Lenkung
+    const btnLeft = document.getElementById("btn-steer-left");
+    const btnRight = document.getElementById("btn-steer-right");
+
+    const bindSteer = (el, dir) => {
+      el.addEventListener("pointerdown", (e) => { e.preventDefault(); keysHeld[dir] = true; });
+      el.addEventListener("pointerup", () => { keysHeld[dir] = false; });
+      el.addEventListener("pointerleave", () => { keysHeld[dir] = false; });
+      el.addEventListener("pointercancel", () => { keysHeld[dir] = false; });
+    };
+    bindSteer(btnLeft, "left");
+    bindSteer(btnRight, "right");
+
+    // Lehrer-Test-Button mit Passwort "teacher!"
+    const btnTeacher = document.getElementById("btn-teacher-unlock");
+    const teacherModal = document.getElementById("teacher-modal");
+    const pwInput = document.getElementById("teacher-pw-input");
+    const pwError = document.getElementById("teacher-pw-error");
+    const btnPwSubmit = document.getElementById("btn-pw-submit");
+
+    function updateTeacherBtn() {
+      if (progress.teacherUnlockAll) {
+        btnTeacher.textContent = "🔓 Lehrer-Test: ALLES FREI";
+        btnTeacher.classList.add("btn-gold");
+      } else {
+        btnTeacher.textContent = "🔑 Lehrer-Test";
+        btnTeacher.classList.remove("btn-gold");
+      }
+    }
+
+    function openTeacherModal() {
+      sfxClick();
+      pwInput.value = "";
+      pwError.textContent = "";
+      btnPwSubmit.textContent = progress.teacherUnlockAll ? "Wieder sperren" : "Freischalten";
+      teacherModal.classList.add("active");
+      setTimeout(() => pwInput.focus(), 50);
+    }
+
+    function closeTeacherModal() {
+      teacherModal.classList.remove("active");
+    }
+
+    function submitTeacherPassword() {
+      if (pwInput.value === TEACHER_PASSWORD) {
+        progress.teacherUnlockAll = !progress.teacherUnlockAll;
+        saveProgress();
+        updateTeacherBtn();
+        renderGarageUI();
+        sfxFanfare();
+        closeTeacherModal();
+      } else {
+        pwError.textContent = "Falsches Passwort!";
+        sfxWobble();
+        pwInput.select();
+      }
+    }
+
+    btnTeacher.addEventListener("click", openTeacherModal);
+    document.getElementById("btn-pw-cancel").addEventListener("click", closeTeacherModal);
+    btnPwSubmit.addEventListener("click", submitTeacherPassword);
+
+    // Ton an/aus
+    const btnSound = document.getElementById("btn-sound");
+    function updateSoundBtn() {
+      btnSound.textContent = progress.soundOn ? "🔊 Ton: AN" : "🔇 Ton: AUS";
+    }
+    btnSound.addEventListener("click", () => {
+      progress.soundOn = !progress.soundOn;
+      saveProgress();
+      updateSoundBtn();
+      if (progress.soundOn) sfxClick();
+    });
+
+    // Spielstand zurücksetzen
+    const resetBox = document.getElementById("reset-confirm-box");
+    document.getElementById("btn-ask-reset").addEventListener("click", () => {
+      resetBox.style.display = "flex";
+    });
+    document.getElementById("btn-cancel-reset").addEventListener("click", () => {
+      resetBox.style.display = "none";
+    });
+    document.getElementById("btn-confirm-reset").addEventListener("click", () => {
+      try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+      progress = loadProgress();
+      resetBox.style.display = "none";
+      updateTeacherBtn();
+      updateSoundBtn();
+      renderGarageUI();
+    });
+
+    // Start-Initialisierung
+    updateTeacherBtn();
+    updateSoundBtn();
+    renderGarageUI();
+    requestAnimationFrame(loopGaragePreview);
+  </script>
+</body>
+</html>
